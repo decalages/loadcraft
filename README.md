@@ -6,12 +6,14 @@ directly to MySQL/MariaDB, to a SQLite file, or to a `.sql` file (MySQL, Postgre
 Independent project, neither affiliated with nor endorsed by QlikTech International AB. Qlik, Qlik Sense and
 QlikView are trademarks of their owner; they are mentioned only to describe compatibility.
 
+**[Download the latest version](https://github.com/decalages/loadcraft/releases/latest)** for macOS, Windows or Linux.
+
 ![The graphical interface: the script, the destination and the resulting tables](https://raw.githubusercontent.com/decalages/loadcraft/main/docs/images/gui.png)
 
 ## Installation
 
 Ready-to-use binaries (command line and graphical interface) are on the
-[releases page](https://github.com/decalages/loadcraft/releases): macOS (Apple Silicon and Intel), Windows and Linux (x86-64).
+[releases page](https://github.com/decalages/loadcraft/releases/latest): macOS (Apple Silicon and Intel), Windows and Linux (x86-64).
 They are not signed by a registered developer, so the system may block the first launch:
 
 - macOS: `xattr -dr com.apple.quarantine <extracted folder>`, or System Settings → Privacy & Security → “Open Anyway”.
