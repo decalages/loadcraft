@@ -1,0 +1,16 @@
+[package]
+name = "loadcraft-gui"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/decalages/loadcraft"
+description = "Graphical interface for loadcraft"
+
+[features]
+# Automated control of the interface for testing (see README)
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+gpui-kit = "1.0.0"
+loadcraft = { path = ".." }
+sys-locale = "0.3"

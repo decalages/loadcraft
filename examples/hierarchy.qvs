@@ -1,0 +1,32 @@
+// Organisation chart: HIERARCHY unfolds the levels, HIERARCHYBELONGSTO lists every ancestor
+$(Include=common.qvs);
+
+People:
+LOAD * INLINE [
+ID, ManagerID, Name, Role
+1, , Anne Muller, Director
+2, 1, Lea Rochat, Sales
+3, 1, Marc Favre, Production
+4, 2, Paul Simon, Salesperson
+5, 2, Julie Blanc, Salesperson
+6, 3, Hugo Martin, Workshop manager
+7, 6, Nina Perret, Operator
+];
+
+OrganisationChart:
+HIERARCHY (ID, ManagerID, Name, ManagerName, Name, Path, ' / ', Depth)
+LOAD ID, ManagerID, Name, Role RESIDENT People;
+
+// Each person with each of their superiors (and themselves), and the distance
+Reporting:
+HIERARCHYBELONGSTO (ID, ManagerID, Name, SuperiorID, Superior, Distance)
+LOAD ID, ManagerID, Name RESIDENT People;
+
+DROP TABLE People;
+
+// Headcount under each manager, not counting the manager
+Headcount:
+LOAD Superior, Count(ID) AS Team
+RESIDENT Reporting
+WHERE Distance > 0
+GROUP BY Superior;

@@ -1,0 +1,41 @@
+// Shifts and schedules: INTERVALMATCH links timestamped measurements to time ranges
+$(Include=common.qvs);
+
+Shifts:
+LOAD Shift, Timestamp#(Start, 'DD.MM.YYYY hh:mm') AS Start, Timestamp#(End, 'DD.MM.YYYY hh:mm') AS End INLINE [
+Shift, Start, End
+Morning, 01.03.2024 06:00, 01.03.2024 13:59
+Afternoon, 01.03.2024 14:00, 01.03.2024 21:59
+Night, 01.03.2024 22:00, 02.03.2024 05:59
+];
+
+Measurements:
+LOAD Machine, Timestamp#(Time, 'DD.MM.YYYY hh:mm') AS Time, Parts INLINE [
+Machine, Time, Parts
+Press 1, 01.03.2024 07:15, 120
+Press 1, 01.03.2024 15:40, 98
+Press 2, 01.03.2024 13:59, 75
+Press 2, 01.03.2024 23:10, 60
+Press 2, 02.03.2024 04:30, 44
+Press 1, 02.03.2024 08:00, 130
+];
+
+// Link table Time ↔ (Start, End), then the shift is brought back into the measurements
+Links:
+INTERVALMATCH (Time)
+LOAD Start, End RESIDENT Shifts;
+
+LEFT JOIN (Links) LOAD Start, End, Shift RESIDENT Shifts;
+LEFT JOIN (Measurements) LOAD Time, Shift RESIDENT Links;
+DROP TABLES Links, Shifts;
+
+// Measurements outside every range are kept, with an empty shift
+// GROUP BY only accepts fields: the expression is computed in a preceding load
+ByShift:
+LOAD
+  DisplayedShift                               AS Shift,
+  Sum(Parts)                                   AS Parts,
+  Count(Machine)                               AS Measurements
+GROUP BY DisplayedShift;
+LOAD *, If(IsNull(Shift), '(no shift)', Shift) AS DisplayedShift
+RESIDENT Measurements;

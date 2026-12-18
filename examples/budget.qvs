@@ -1,0 +1,34 @@
+// Budget: cross table normalised with CROSSTABLE, attributes as columns with GENERIC
+$(Include=common.qvs);
+
+// One column per month in the file, one row per month in the table
+Budget:
+CROSSTABLE (MonthText, Amount, 2)
+LOAD * FROM [data/budget.csv] (txt, utf8, embedded labels, delimiter is ';');
+
+// The month becomes a real date again, empty cells are dropped
+MonthlyBudget:
+NOCONCATENATE LOAD
+  Department,
+  Account,
+  Date(Date#(MonthText & ' 2024', 'MMM YYYY'), 'MM.YYYY') AS Month,
+  Num(Amount)                                           AS Amount
+RESIDENT Budget
+WHERE Len(Trim(Amount)) > 0;
+DROP TABLE Budget;
+
+TotalByDepartment:
+LOAD Department, Sum(Amount) AS Total
+RESIDENT MonthlyBudget
+GROUP BY Department;
+
+// GENERIC: one table per attribute, each with the Department key
+Managers:
+GENERIC LOAD * INLINE [
+Department, Attribute, Value
+Sales, Manager, Lea Rochat
+Sales, Site, Lausanne
+Workshop, Manager, Marc Favre
+Workshop, Site, Yverdon
+Management, Manager, Anne Muller
+];

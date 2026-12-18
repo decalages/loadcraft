@@ -1,0 +1,4 @@
+SaleID;CustomerID;SaleDate;Product;Quantity;UnitPrice
+1;001;2023-12-30;Tea;2;4.50
+2;001;2024-01-05;Coffee;3;7.20
+3;002;2024-01-17;Tea;10;4.50

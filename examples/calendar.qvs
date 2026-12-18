@@ -1,0 +1,41 @@
+// Calendar: one row per day between two dates, with week, quarter and working days
+$(Include=common.qvs);
+
+LET vStart = Num(MakeDate(2024, 1, 1));
+LET vEnd   = Num(MakeDate(2024, 12, 31));
+
+Days:
+LOAD
+  Date(vDay)                           AS Date,
+  Year(vDay)                           AS Year,
+  Month(vDay)                          AS Month,
+  'Q' & Ceil(Month(vDay) / 3)          AS Quarter,
+  Week(vDay)                           AS Week,
+  WeekDay(vDay)                        AS WeekDay,
+  If(WeekDay(vDay) >= 5, 0, 1)         AS IsWorkingDay;
+// Preceding load: the LOAD below provides the days
+LOAD $(vStart) + IterNo() - 1 AS vDay
+AUTOGENERATE 1
+WHILE $(vStart) + IterNo() - 1 <= $(vEnd);
+
+// Aggregation by month, then a running total with Peek on the previous row
+WorkingDays:
+LOAD
+  Month,
+  Sum(IsWorkingDay)                    AS WorkingDays
+RESIDENT Days
+GROUP BY Month
+ORDER BY Month;
+
+RunningTotal:
+NOCONCATENATE LOAD
+  Month,
+  WorkingDays,
+  RangeSum(WorkingDays, Peek('RunningTotal')) AS RunningTotal
+RESIDENT WorkingDays
+ORDER BY Month;
+
+DROP TABLE WorkingDays;
+
+LET vTotal = Peek('RunningTotal', -1, 'RunningTotal');
+TRACE Working days in 2024: $(vTotal);

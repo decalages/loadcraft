@@ -1,0 +1,28 @@
+// Incremental load with a QVD: new orders replace older ones with the same number
+$(Include=common.qvs);
+
+// The QVD is written next to the script; delete it to start from scratch
+SET vQvd = 'orders.qvd';
+
+// First run: the QVD does not exist yet, start from January
+IF IsNull(QvdCreateTime('$(vQvd)')) THEN
+  Orders:
+  LOAD * FROM [data/orders_january.csv] (txt, utf8, embedded labels, delimiter is ';');
+  STORE Orders INTO [$(vQvd)] (qvd);
+  DROP TABLE Orders;
+  TRACE Initial QVD created;
+END IF
+
+// Following runs: new orders first, then the history without the numbers already seen
+Orders:
+LOAD * FROM [data/orders_february.csv] (txt, utf8, embedded labels, delimiter is ';');
+
+CONCATENATE (Orders)
+LOAD * FROM [$(vQvd)] (qvd)
+WHERE NOT Exists(OrderID);
+
+STORE Orders INTO [$(vQvd)] (qvd);
+
+LET vCount = NoOfRows('Orders');
+LET vQvdRows = QvdNoOfRecords('$(vQvd)');
+TRACE $(vCount) orders, $(vQvdRows) rows in the QVD;

@@ -1,0 +1,63 @@
+// Sales: CSV files, mapping, join and aggregation
+SET ThousandSep='''';
+SET DecimalSep='.';
+SET DateFormat='DD.MM.YYYY';
+SET TimestampFormat='DD.MM.YYYY hh:mm:ss';
+SET MonthNames='Jan;Feb;Mar;Apr;May;Jun;Jul;Aug;Sep;Oct;Nov;Dec';
+
+LET vYear = 2024;
+
+SUB Log (vTable)
+  LET vRows = NoOfRows('$(vTable)');
+  TRACE $(vTable): $(vRows) rows;
+END SUB
+
+Countries:
+MAPPING LOAD Code, Country INLINE [
+Code, Country
+CH, Switzerland
+FR, France
+];
+
+Customers:
+LOAD
+  CustomerID,
+  Name,
+  ApplyMap('Countries', CountryCode, 'Unknown') AS Country
+FROM [data/customers.csv] (txt, utf8, embedded labels, delimiter is ';', msq);
+
+Sales:
+LOAD
+  *,
+  Quantity * UnitPrice        AS Amount,
+  Month(SaleDate)             AS Month,
+  MonthName(SaleDate)         AS YearMonth
+WHERE Year(SaleDate) = $(vYear);
+LOAD
+  SaleID,
+  CustomerID,
+  Date(Date#(SaleDate, 'YYYY-MM-DD')) AS SaleDate,
+  Product,
+  Quantity,
+  UnitPrice
+FROM [data/sales_*.csv] (txt, utf8, embedded labels, delimiter is ';', msq);
+
+LEFT JOIN (Sales)
+LOAD CustomerID, Country RESIDENT Customers;
+
+SalesByMonth:
+LOAD
+  YearMonth,
+  Country,
+  Sum(Amount)                AS TotalAmount,
+  Count(DISTINCT CustomerID) AS CustomerCount,
+  Concat(DISTINCT Product, ', ') AS Products
+RESIDENT Sales
+GROUP BY YearMonth, Country
+ORDER BY YearMonth;
+
+FOR EACH t IN 'Customers', 'Sales', 'SalesByMonth'
+  CALL Log('$(t)')
+NEXT t
+
+// DROP TABLE Customers;

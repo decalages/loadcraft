@@ -1,0 +1,41 @@
+// Cleaning hand-typed data: texts, numbers, dates and codes
+// Mapping keys are case-sensitive: they are compared after Capitalize
+$(Include=common.qvs);
+
+Corrections:
+MAPPING LOAD * INLINE [
+From, To
+Lsne, Lausanne
+Gve, Geneva
+Ntel, Neuchâtel
+];
+
+Contacts:
+LOAD
+  RecNo()                                                     AS Row,
+  Capitalize(Trim(Name))                                      AS Name,
+  Lower(Trim(Email))                                          AS Email,
+  If(Index(Email, '@') > 0, 'yes', 'no')                      AS ValidEmail,
+  KeepChar(Phone, '+0123456789')                              AS Phone,
+  ApplyMap('Corrections', Capitalize(Trim(City)), Capitalize(Trim(City))) AS City,
+  // Three possible date formats, the first one that works wins
+  Date(Alt(Date#(BirthDate, 'DD.MM.YYYY'), Date#(BirthDate, 'YYYY-MM-DD'), Date#(BirthDate, 'DD/MM/YY'))) AS BirthDate,
+  Num(Num#(Replace(Replace(Balance, '''', ''), ',', '.'), '#.##'), '#''##0.00') AS Balance,
+  SubField(Tags, '|', 1)                                      AS MainTag,
+  SubStringCount(Tags, '|') + 1                               AS TagCount
+INLINE [
+Name; Email; Phone; City; BirthDate; Balance; Tags
+  jean DUPONT ; Jean.Dupont@Example.CH ; 021 555 12 34; Lsne; 12.03.1985; 1'250.50; customer|vip
+marie curie; marie.curie(at)example.ch; +41 (0)22 555 98 76; gve; 1990-07-01; -45,10; prospect
+PAUL martin; paul@example.ch; 032/555.00.11; Ntel; 05/11/78; 0; customer
+] (delimiter is ';');
+
+// One row per tag, using SubField with two parameters
+Tags:
+LOAD Row, Trim(SubField(Tags, '|')) AS Tag
+INLINE [
+Row; Tags
+1; customer|vip
+2; prospect
+3; customer
+] (delimiter is ';');
