@@ -152,6 +152,13 @@ fn ui_fr(en: &str) -> Option<&'static str> {
 
 const UI: &[(&str, &str)] = &[
     // Menus and toolbar
+    ("About Loadcraft", "À propos de Loadcraft"),
+    ("Version {}", "Version {}"),
+    ("Runs Qlik load scripts and saves their tables to SQL or CSV", "Exécute des scripts de chargement Qlik et enregistre leurs tables en SQL ou CSV"),
+    ("Developed by {}", "Développé par {}"),
+    ("Source code", "Code source"),
+    ("MIT License", "Licence MIT"),
+    ("Not affiliated with or endorsed by QlikTech International AB.", "Projet indépendant, sans lien avec QlikTech International AB."),
     ("Quit Loadcraft", "Quitter Loadcraft"),
     ("File", "Fichier"),
     ("New Script", "Nouveau script"),
@@ -350,7 +357,7 @@ mod tests {
     #[test]
     fn interface_fully_translated() {
         let mut n = 0;
-        for src in [include_str!("main.rs"), include_str!("app.rs"), include_str!("settings.rs"), include_str!("results.rs")] {
+        for src in [include_str!("main.rs"), include_str!("about.rs"), include_str!("app.rs"), include_str!("settings.rs"), include_str!("results.rs")] {
             for call in ["tr(\"", "fill(\"", "label(\""] {
                 for s in src.split(call).skip(1) {
                     let s = s.split("\")").next().unwrap().split("\",").next().unwrap().replace("\\\\", "\\");

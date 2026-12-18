@@ -30,7 +30,7 @@ pub struct OpenExample {
     pub path: PathBuf,
 }
 
-actions!(loadcraft, [NewScript, OpenScript, SaveScript, SaveScriptAs, RunScript, StopScript, CheckScript, Quit]);
+actions!(loadcraft, [NewScript, OpenScript, SaveScript, SaveScriptAs, RunScript, StopScript, CheckScript, About, Quit]);
 
 const PREVIEW_ROWS: usize = 1000;
 /// Log lines shown; “Copy” gives them all
@@ -443,6 +443,15 @@ impl Main {
             )
             .child(act("check", tr("Check"), &CheckScript).outline().disabled(busy || empty))
             .child(run)
+            // Only macOS shows the menu bar
+            .children((!cfg!(target_os = "macos")).then(|| {
+                Button::new("about")
+                    .small()
+                    .ghost()
+                    .icon(IconName::Info)
+                    .tooltip(tr("About Loadcraft"))
+                    .on_click(|_, window, cx| window.dispatch_action(Box::new(About), cx))
+            }))
     }
 
     fn results(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -606,6 +615,7 @@ impl Render for Main {
             .on_action(cx.listener(Self::on_check))
             .on_action(cx.listener(Self::on_run))
             .on_action(cx.listener(Self::on_stop))
+            .on_action(cx.listener(|_, _: &About, window, cx| crate::about::open(window, cx)))
             .on_action(cx.listener(Self::on_quit))
             .on_drop(cx.listener(|this, files: &ExternalPaths, window, cx| {
                 if let (Some(p), None) = (files.paths().first().cloned(), &this.running) {

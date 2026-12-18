@@ -46,6 +46,7 @@ macos-*)
     mkdir -p "$app/MacOS" "$app/Resources"
     install_bin loadcraft-gui "$app/MacOS/loadcraft-gui"
     sed "s/@VERSION@/$version/g" packaging/Info.plist > "$app/Info.plist"
+    cp gui/icon/loadcraft.icns "$app/Resources/"
     # The interface looks for the examples next to the program
     cp -R "$out/examples" "$app/Resources/examples"
     ln -s ../Resources/examples "$app/MacOS/examples"
@@ -53,7 +54,15 @@ macos-*)
     codesign --force --sign - "$out/loadcraft"
     codesign --force --sign - "$out/Loadcraft.app"
     codesign --verify --strict "$out/Loadcraft.app"
-    ditto -c -k --keepParent "$out" "dist/$name.zip"
+    # Shortcut onto which the application is dragged to install it
+    ln -s /Applications "$out/Applications"
+    # hdiutil sometimes fails with “Resource busy” on the GitHub machines
+    for try in 1 2 3; do
+        hdiutil create -quiet -ov -volname "Loadcraft $version" -srcfolder "$out" -fs HFS+ -format UDZO "dist/$name.dmg" && break
+        [ "$try" -lt 3 ] || exit 1
+        sleep 5
+    done
+    hdiutil verify -quiet "dist/$name.dmg"
     ;;
 windows-*)
     install_bin loadcraft-gui "$out/loadcraft-gui.exe"
@@ -61,6 +70,7 @@ windows-*)
     ;;
 *)
     install_bin loadcraft-gui "$out/loadcraft-gui"
+    cp packaging/loadcraft.desktop gui/icon/loadcraft.png "$out/"
     tar -C dist -czf "dist/$name.tar.gz" "$name"
     ;;
 esac

@@ -4399,7 +4399,9 @@ dependencies = [
 name = "loadcraft-gui"
 version = "0.1.0"
 dependencies = [
+ "embed-resource",
  "gpui-kit",
+ "image",
  "loadcraft",
  "sys-locale",
 ]

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Loadcraft
+Comment=Run Qlik load scripts and save their tables to SQL
+Comment[fr]=Exécuter des scripts de chargement Qlik et enregistrer leurs tables en SQL
+Exec=loadcraft-gui %f
+Icon=loadcraft
+Terminal=false
+Categories=Development;Database;

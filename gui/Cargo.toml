@@ -14,3 +14,11 @@ driver = ["gpui-kit/driver"]
 gpui-kit = "1.0.0"
 loadcraft = { path = ".." }
 sys-locale = "0.3"
+
+# Window icon
+[target.'cfg(target_os = "linux")'.dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# Program icon on Windows
+[build-dependencies]
+embed-resource = "3"

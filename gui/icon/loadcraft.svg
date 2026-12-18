@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- A script loaded into a table. The tile follows the macOS grid: 824 px, 100 px margin. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a67"/>
+      <stop offset="1" stop-color="#0f1530"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#tile)"/>
+  <!-- Table: header, then two rows of three cells -->
+  <g fill="#8ab4ff">
+    <rect x="236" y="564" width="168" height="104" rx="24"/>
+    <rect x="620" y="564" width="168" height="104" rx="24"/>
+  </g>
+  <g fill="#eaf1ff">
+    <rect x="236" y="692" width="168" height="104" rx="24"/>
+    <rect x="428" y="692" width="168" height="104" rx="24"/>
+    <rect x="620" y="692" width="168" height="104" rx="24"/>
+  </g>
+  <!-- Arrow landing in the middle column -->
+  <path d="M512 232 V590 M386 474 L512 600 L638 474" fill="none" stroke="#ffb73d" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

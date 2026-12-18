@@ -14,9 +14,18 @@ QlikView are trademarks of their owner; they are mentioned only to describe comp
 
 Ready-to-use binaries (command line and graphical interface) are on the
 [releases page](https://github.com/decalages/loadcraft/releases/latest): macOS (Apple Silicon and Intel), Windows and Linux (x86-64).
+
+- macOS: open the `.dmg` and drag Loadcraft onto Applications. For the command line, also copy `loadcraft` to a folder of
+  your `PATH`, such as `/usr/local/bin`.
+- Windows: extract the `.zip`, then open `loadcraft-gui.exe`, or run `loadcraft.exe` in a terminal.
+- Linux: extract the `.tar.gz`, then run `./loadcraft-gui` or `./loadcraft`. For an entry in the applications menu, copy
+  `loadcraft-gui` to a folder of your `PATH`, `loadcraft.desktop` to `~/.local/share/applications` and `loadcraft.png` to
+  `~/.local/share/icons`.
+
 They are not signed by a registered developer, so the system may block the first launch:
 
-- macOS: `xattr -dr com.apple.quarantine <extracted folder>`, or System Settings → Privacy & Security → “Open Anyway”.
+- macOS: System Settings → Privacy & Security → “Open Anyway”, or
+  `xattr -dr com.apple.quarantine /Applications/Loadcraft.app`.
 - Windows: “More info” → “Run anyway”.
 
 Or from the sources:
