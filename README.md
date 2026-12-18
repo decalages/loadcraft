@@ -6,6 +6,8 @@ directly to MySQL/MariaDB, to a SQLite file, or to a `.sql` file (MySQL, Postgre
 Independent project, neither affiliated with nor endorsed by QlikTech International AB. Qlik, Qlik Sense and
 QlikView are trademarks of their owner; they are mentioned only to describe compatibility.
 
+![The graphical interface: the script, the destination and the resulting tables](https://raw.githubusercontent.com/decalages/loadcraft/main/docs/images/gui.png)
+
 ## Installation
 
 Ready-to-use binaries (command line and graphical interface) are on the
