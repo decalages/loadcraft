@@ -4379,7 +4379,7 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 
 [[package]]
 name = "loadcraft"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "calamine",
  "chrono",
@@ -4397,7 +4397,7 @@ dependencies = [
 
 [[package]]
 name = "loadcraft-gui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "embed-resource",
  "gpui-kit",
