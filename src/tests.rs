@@ -749,7 +749,12 @@ fn allowed_folder() {
     std::fs::create_dir_all(root.join("data")).unwrap();
     std::fs::write(d.path().join("secret.csv"), "a\n1\n").unwrap();
     std::fs::write(root.join("data/ok.csv"), "a\n1\n").unwrap();
-    std::os::unix::fs::symlink(d.path().join("secret.csv"), root.join("link.csv")).unwrap();
+    #[cfg(unix)]
+    use std::os::unix::fs::symlink;
+    // On Windows, needs the developer mode or administrator rights
+    #[cfg(windows)]
+    use std::os::windows::fs::symlink_file as symlink;
+    symlink(d.path().join("secret.csv"), root.join("link.csv")).unwrap();
     let go = |script: &str| {
         let mut o = crate::job::Options::new(script.into(), root.join("s.qvs"));
         o.root = Some(root.clone());
