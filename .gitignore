@@ -4,3 +4,4 @@
 .DS_Store
 # The Qlik documentation is copyrighted: keep it local, never publish it
 /docs/*.pdf
+/dist
