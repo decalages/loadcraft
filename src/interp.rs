@@ -1187,7 +1187,7 @@ impl Interp {
                 rows: Rc::new(t.rows.iter().map(|r| cols.iter().map(|c| r[c.0].clone()).collect()).collect()),
                 comment: None,
             };
-            crate::qvd::write(&p, &x)?;
+            crate::qvd::write(&p, &x, &self.st.env)?;
         } else {
             return err(E_FORMAT, format!("STORE: unsupported format “{}”", spec.format));
         }

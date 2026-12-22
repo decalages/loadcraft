@@ -6,6 +6,7 @@ use crate::eval::{compare, eval, eval_text, wild, Ctx};
 use crate::expr::Expr;
 use crate::value::*;
 use sha2::{Digest, Sha256};
+use std::rc::Rc;
 
 const KNOWN: &str = " \
 if alt class coalesce match mixmatch wildmatch pick isnull isnum istext emptyisnull null true false \
@@ -410,7 +411,7 @@ pub fn call(name: &str, ex: &[Expr], id: usize, c: &Ctx) -> R<Value> {
                 return Ok(Value::Null);
             }
             let x = (h * 3600.0 + m * 60.0 + s) / 86400.0;
-            Value::dual(x, env.time.format(x, &env.names), Kind::Time)
+            env.fmt_time(x)
         }
         "makeweekdate" => {
             let y = n!(0) as i64;
@@ -654,18 +655,20 @@ pub fn call(name: &str, ex: &[Expr], id: usize, c: &Ctx) -> R<Value> {
         "date" | "time" | "timestamp" => {
             let x = n!(0);
             let own = has(1).then(|| DateFmt::new(&txt(1)));
-            let (f, k) = match (&own, name) {
-                (Some(f), _) => (f, f.kind()),
-                (_, "date") => (&env.date, Kind::Date),
-                (_, "time") => (&env.time, Kind::Time),
-                _ => (&env.ts, Kind::Timestamp),
-            };
-            Value::dual(x, f.format(x, &env.names), k)
+            match (&own, name) {
+                (Some(f), _) => Value::formatted(x, f.format(x, &env.names), f.kind(), Some(own_fmt(name, f, txt(1)))),
+                (_, "date") => env.fmt_date(x),
+                (_, "time") => env.fmt_time(x),
+                _ => env.fmt_ts(x),
+            }
         }
         "interval" => {
             let x = n!(0);
-            let f = if has(1) { DateFmt::new(&txt(1)) } else { env.time.clone() };
-            Value::dual(x, f.format_interval(x, &env.names), Kind::Interval)
+            if !has(1) {
+                return Ok(env.fmt_interval(x));
+            }
+            let f = DateFmt::new(&txt(1));
+            Value::formatted(x, f.format_interval(x, &env.names), Kind::Interval, Some(Fmt::new(Kind::Interval, txt(1))))
         }
         "num" => {
             let x = n!(0);
@@ -681,7 +684,8 @@ pub fn call(name: &str, ex: &[Expr], id: usize, c: &Ctx) -> R<Value> {
             let f = if has(1) { txt(1) } else { env.money_fmt.clone() };
             let d = if has(2) { txt(2) } else { env.mdec.clone() };
             let t = if a.len() > 3 { txt(3) } else { env.mthou.clone() };
-            Value::dual(x, format_number(x, &f, &d, &t), Kind::Money)
+            let text = format_number(x, &f, &d, &t);
+            Value::formatted(x, text, Kind::Money, Some(Rc::new(Fmt { kind: Kind::Money, pattern: f, dec: d, thou: t })))
         }
         "dual" => match nopt(1) {
             Some(x) => Value::dual(x, txt(0), Kind::Plain),
@@ -701,12 +705,17 @@ pub fn call(name: &str, ex: &[Expr], id: usize, c: &Ctx) -> R<Value> {
             if r.is_none() && own.is_none() && name != "time#" {
                 r = date::parse_iso(&t);
             }
-            r.map_or(Value::str(&t), |x| Value::dual(x, t.clone(), k))
+            let fmt = match &own {
+                Some(f) => Some(own_fmt(name, f, txt(1))),
+                None => env.default_fmt(k),
+            };
+            r.map_or(Value::str(&t), |x| Value::formatted(x, t.clone(), k, fmt))
         }
         "interval#" => {
             let t = s!(0);
             let f = if has(1) { DateFmt::new(&txt(1)) } else { env.time.clone() };
-            f.parse_interval(&t).map_or(Value::str(&t), |x| Value::dual(x, t.clone(), Kind::Interval))
+            let fmt = if has(1) { Fmt::new(Kind::Interval, txt(1)) } else { env.interval_fmt.clone() };
+            f.parse_interval(&t).map_or(Value::str(&t), |x| Value::formatted(x, t.clone(), Kind::Interval, Some(fmt)))
         }
         "num#" | "money#" => {
             let t = s!(0);
@@ -731,7 +740,12 @@ pub fn call(name: &str, ex: &[Expr], id: usize, c: &Ctx) -> R<Value> {
                 let x = parse_number(b, &d, &th).map(|x| if neg { -x } else { x });
                 if pct { x.map(|x| tidy(x / 100.0)) } else { x }
             };
-            parsed.map_or(Value::str(&t), |x| Value::dual(x, t.clone(), if money { Kind::Money } else { Kind::Plain }))
+            let (k, fmt) = if money {
+                (Kind::Money, Some(Rc::new(Fmt { kind: Kind::Money, pattern: f, dec: d, thou: th })))
+            } else {
+                (Kind::Plain, None)
+            };
+            parsed.map_or(Value::str(&t), |x| Value::formatted(x, t.clone(), k, fmt))
         }
 
         // --- Strings
@@ -1051,3 +1065,13 @@ pub fn call(name: &str, ex: &[Expr], id: usize, c: &Ctx) -> R<Value> {
     })
 }
 
+/// Format given to `Date`, `Time#`...: a partial one (`MM/YYYY`) keeps the type of its function, like Qlik.
+fn own_fmt(name: &str, f: &DateFmt, pattern: String) -> Rc<Fmt> {
+    let kind = match (f.kind(), name.trim_end_matches('#')) {
+        (Kind::Plain, "date") => Kind::Date,
+        (Kind::Plain, "time") => Kind::Time,
+        (Kind::Plain, _) => Kind::Timestamp,
+        (k, _) => k,
+    };
+    Fmt::new(kind, pattern)
+}

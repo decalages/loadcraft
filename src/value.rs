@@ -52,11 +52,36 @@ pub enum Kind {
     Money,
 }
 
+/// Format that produced the text of a dual value; written in the header of QVD files.
 #[derive(Debug, PartialEq)]
+pub struct Fmt {
+    /// Never `Plain`: `Date(x, 'MM/YYYY')` is a date here, even though its value is exported as text
+    pub kind: Kind,
+    pub pattern: String,
+    pub dec: String,
+    pub thou: String,
+}
+
+impl Fmt {
+    /// Date, time or interval format (no separators, like Qlik).
+    pub fn new(kind: Kind, pattern: impl Into<String>) -> Rc<Fmt> {
+        Rc::new(Fmt { kind, pattern: pattern.into(), dec: String::new(), thou: String::new() })
+    }
+}
+
+#[derive(Debug)]
 pub struct Dual {
     pub n: f64,
     pub text: String,
     pub kind: Kind,
+    /// `None` when the format is unknown
+    pub fmt: Option<Rc<Fmt>>,
+}
+
+impl PartialEq for Dual {
+    fn eq(&self, o: &Dual) -> bool {
+        self.n == o.n && self.text == o.text && self.kind == o.kind
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -125,6 +150,10 @@ impl Value {
         Value::Num(if b { -1.0 } else { 0.0 })
     }
     pub fn dual(n: f64, text: impl Into<String>, kind: Kind) -> Value {
+        Value::formatted(n, text, kind, None)
+    }
+    /// Dual value whose text comes from a known format.
+    pub fn formatted(n: f64, text: impl Into<String>, kind: Kind, fmt: Option<Rc<Fmt>>) -> Value {
         if !n.is_finite() {
             return Value::Null;
         }
@@ -132,7 +161,7 @@ impl Value {
         if kind == Kind::Plain && text == num_text(n) {
             return Value::Num(n);
         }
-        Value::Dual(Rc::new(Dual { n, text, kind }))
+        Value::Dual(Rc::new(Dual { n, text, kind, fmt }))
     }
     pub fn is_null(&self) -> bool {
         matches!(self, Value::Null)

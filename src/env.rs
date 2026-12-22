@@ -2,6 +2,7 @@
 //! text -> number and formatting number -> text.
 use crate::date::{DateFmt, Names};
 use crate::value::*;
+use std::rc::Rc;
 
 #[derive(Debug, Clone)]
 pub struct NumEnv {
@@ -14,6 +15,11 @@ pub struct NumEnv {
     pub date: DateFmt,
     pub time: DateFmt,
     pub ts: DateFmt,
+    /// Default formats, as recorded in the values they produce
+    pub date_fmt: Rc<Fmt>,
+    pub time_fmt: Rc<Fmt>,
+    pub ts_fmt: Rc<Fmt>,
+    pub interval_fmt: Rc<Fmt>,
     pub names: Names,
     pub first_week_day: i64,
     pub broken_weeks: bool,
@@ -59,6 +65,10 @@ impl NumEnv {
             date: DateFmt::new(&g("DateFormat")),
             time: DateFmt::new(&g("TimeFormat")),
             ts: DateFmt::new(&g("TimestampFormat")),
+            date_fmt: Fmt::new(Kind::Date, g("DateFormat")),
+            time_fmt: Fmt::new(Kind::Time, g("TimeFormat")),
+            ts_fmt: Fmt::new(Kind::Timestamp, g("TimestampFormat")),
+            interval_fmt: Fmt::new(Kind::Interval, g("TimeFormat")),
             names: Names {
                 months: list("MonthNames"),
                 long_months: list("LongMonthNames"),
@@ -74,7 +84,7 @@ impl NumEnv {
     /// Interprets a text read from a source (number, date, time, money).
     pub fn interpret(&self, s: &str) -> Value {
         match self.parse_any(s) {
-            Some((n, k)) => Value::dual(n, s, k),
+            Some((n, k)) => Value::formatted(n, s, k, self.default_fmt(k)),
             None => Value::str(s),
         }
     }
@@ -124,10 +134,35 @@ impl NumEnv {
     }
 
     pub fn fmt_date(&self, n: f64) -> Value {
-        Value::dual(n, self.date.format(n, &self.names), Kind::Date)
+        Value::formatted(n, self.date.format(n, &self.names), Kind::Date, Some(self.date_fmt.clone()))
     }
     pub fn fmt_ts(&self, n: f64) -> Value {
-        Value::dual(n, self.ts.format(n, &self.names), Kind::Timestamp)
+        Value::formatted(n, self.ts.format(n, &self.names), Kind::Timestamp, Some(self.ts_fmt.clone()))
+    }
+    pub fn fmt_time(&self, n: f64) -> Value {
+        Value::formatted(n, self.time.format(n, &self.names), Kind::Time, Some(self.time_fmt.clone()))
+    }
+    pub fn fmt_interval(&self, n: f64) -> Value {
+        Value::formatted(n, self.time.format_interval(n, &self.names), Kind::Interval, Some(self.interval_fmt.clone()))
+    }
+    /// Format set by the script variables (DateFormat, MoneyFormat...) for this kind of value.
+    pub fn default_fmt(&self, k: Kind) -> Option<Rc<Fmt>> {
+        Some(match k {
+            Kind::Plain => return None,
+            Kind::Date => self.date_fmt.clone(),
+            Kind::Time => self.time_fmt.clone(),
+            Kind::Timestamp => self.ts_fmt.clone(),
+            Kind::Interval => self.interval_fmt.clone(),
+            Kind::Money => Rc::new(Fmt { kind: k, pattern: self.money_fmt.clone(), dec: self.mdec.clone(), thou: self.mthou.clone() }),
+        })
+    }
+    /// Text of a number in a given format.
+    pub fn apply(&self, n: f64, f: &Fmt) -> String {
+        match f.kind {
+            Kind::Plain | Kind::Money => format_number(n, &f.pattern, &f.dec, &f.thou),
+            Kind::Interval => DateFmt::new(&f.pattern).format_interval(n, &self.names),
+            _ => DateFmt::new(&f.pattern).format(n, &self.names),
+        }
     }
 }
 

@@ -96,7 +96,7 @@ impl Conn {
                             M::Time(neg, d, h, mi, s, _) => {
                                 let t = d as f64 + (h as f64 * 3600.0 + mi as f64 * 60.0 + s as f64) / 86400.0;
                                 let t = if neg { -t } else { t };
-                                Value::dual(t, env.time.format_interval(t, &env.names), if (0.0..1.0).contains(&t) { Kind::Time } else { Kind::Interval })
+                                if (0.0..1.0).contains(&t) { env.fmt_time(t) } else { env.fmt_interval(t) }
                             }
                             M::Bytes(b) => {
                                 let s = String::from_utf8_lossy(&b).into_owned();

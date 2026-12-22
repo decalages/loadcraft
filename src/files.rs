@@ -434,9 +434,9 @@ pub fn read_excel(path: &Path, sp: &Spec, o: &Opts) -> R<Data_> {
             Some(Data::DateTime(d)) => {
                 let f = d.as_f64();
                 if d.is_duration() {
-                    Value::dual(f, env.time.format_interval(f, &env.names), Kind::Interval)
+                    env.fmt_interval(f)
                 } else if f < 1.0 {
-                    Value::dual(f, env.time.format(f, &env.names), Kind::Time)
+                    env.fmt_time(f)
                 } else if f.fract() == 0.0 {
                     env.fmt_date(f)
                 } else {
